@@ -119,6 +119,8 @@ class Agent(BaseAgent):
             self.device = torch.device(
                 f"cuda:{self.args.cuda}" if torch.cuda.is_available() else "cpu"
             )
+        else:
+            self.device = torch.device("cpu")
         self.seed(self.args.seed)
         self.env = env
 

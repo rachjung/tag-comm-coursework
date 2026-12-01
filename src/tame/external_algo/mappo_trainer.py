@@ -3,7 +3,7 @@ import numpy as np
 from torch.utils.tensorboard.writer import SummaryWriter
 import argparse
 from tame.external_algo.mappo import MAPPO_MPE
-from pettingzoo.mpe import simple_spread_v3
+from mpe2 import simple_spread_v3
 
 
 class RunningMeanStd:
