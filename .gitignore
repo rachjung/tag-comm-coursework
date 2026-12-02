@@ -152,3 +152,5 @@ external/
 **/exps/
 **/old_exps/
 **/old_exps_1/.DS_Store
+logs/
+.DS_Store
