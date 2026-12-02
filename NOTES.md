@@ -13,15 +13,11 @@
 - Installed Box2D from conda-forge (needed because the package imports every environment at start-up)
 
 ## Run log
-|    Date    |      Run ID      |     Command summary     | Seed |  Steps  |            Time            |
-|------------|------------------|-------------------------|------|---------|----------------------------|
-| 2026-12-02 | 3ppo_221__a4_s10 | cfg_3ppo_221, --cuda -1 |  10  |  2,000  |            ~1 s            |
-| 2026-12-02 | 3ppo_221__a4_s11 | cfg_3ppo_221, --cuda -1 |  11  |  20,000 | 20 s training, 1m04s total | 
-
-|      Run ID      |   Results/Notes
-|------------------|-----------------------------------------------------------------------------------------------------------------------|
-| 3ppo_221__a4_s10 | Smoke test passed. No PPO update (buffer is 2,048). Eval reward about -90,000 per agent (untrained, 1,000-step eval). |
-| 3ppo_221__a4_s11 | Eval reward about -1,383 per agent. Speed about 968 steps/s.                                                          |
+| Date | Run ID | Command summary | Seed | Steps | Time | Result / notes |
+|---|---|---|---|---|---|---|
+| 2026-12-02 | 3ppo_221__a4_s10 | cfg_3ppo_221, --cuda -1 | 10 | 2,000 | ~1 s | Smoke test passed. No PPO update yet (buffer is 2,048). Eval reward about -90,000 per agent (untrained, 1,000-step eval). |
+| 2026-12-02 | 3ppo_221__a4_s11 | cfg_3ppo_221, --cuda -1 | 11 | 20,000 | 20 s training, 1m04s total | Eval reward about -1,383 per agent. Speed about 968 steps/s. |
+| 2026-12-02 | 3ppo_221__a4_s12 | cfg_3ppo_221, --cuda -1 | 12 | 200,000 | 3m33s training | Eval reward about -474 per agent (1,000-step eval). About 940 steps/s. Learning visible vs 20k run. |
 
 ## Things that did not work
 - Intel conda was active at first (x86_64). Fixed by creating a new env with Miniforge.

@@ -151,4 +151,4 @@ external/
 **/events.out.tfevents.*
 **/exps/
 **/old_exps/
-**/old_exps_1/
+**/old_exps_1/.DS_Store
