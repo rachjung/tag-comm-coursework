@@ -83,6 +83,8 @@ def run_experiment(
     except Exception as e:
         env = config.Env(total_agents=config.TOTAL_AGENTS, max_ts=config.MAX_TS)  # type: ignore
 
+    env.seed(config.agent_args.seed)
+
     if issubclass(config.Agent, LevelAgent):
         if config.agent_args.cuda >= 0:
             device = torch.device(
@@ -116,6 +118,7 @@ def run_experiment(
         agent.reset()  # type: ignore
 
     eval_env = config.Env(total_agents=config.TOTAL_AGENTS, max_ts=config.MAX_TS)  # type: ignore
+    eval_env.seed(config.agent_args.seed + 1000)
     evaluate(
         agent=agent,
         env=eval_env,

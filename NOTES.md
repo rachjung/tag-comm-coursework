@@ -13,6 +13,8 @@
 - Installed Box2D from conda-forge (needed because the package imports every environment at start-up)
 - `scripts/run_experiment.py` (line 118): evaluation environment `max_ts=1000` changed to `max_ts=config.MAX_TS` (100), so evaluation episodes have the same length as training episodes.
 - `exp_configs/mpe_simple_spread/cfg_3ppo_221.py`: `EVAL_RUNS` changed from 1 to 10, to average over 10 evaluation episodes instead of one.
+- `env.py`: added `Env.seed()` and pass the stored seed to the environment's `reset()` (the original never seeded the environment, so runs with the same seed were not repeatable: max difference 10.29 in summed per-episode reward between two seed-11 runs).
+- `scripts/run_experiment.py`: call `env.seed(seed)` for training and `eval_env.seed(seed + 1000)` for evaluation.
 
 ## Run log
 | Date | Run ID | Command summary | Seed | Steps | Time | Result / notes |

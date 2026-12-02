@@ -29,7 +29,7 @@ class Env:
         reset(): Resets the environment and maintains the color scheme.
         step(action): Takes a step in the environment.
     """
-
+    _pending_seed = None
     def __init__(
         self,
         total_agents: int = 4,
@@ -61,6 +61,10 @@ class Env:
         )
         self.colors = colors
 
+    def seed(self, seed):
+        """Seed the underlying environment at the next reset."""
+        self._pending_seed = seed
+
     def reset(self):
         """Reset the environment.
 
@@ -76,7 +80,8 @@ class Env:
             If self.colors is set, it will override the default colors for each agent
             in the environment after reset.
         """
-        obs, infos = self.env.reset()
+        obs, infos = self.env.reset(seed=self._pending_seed)
+        self._pending_seed = None
         if self.colors is not None:
             for i, agent in enumerate(self.env.unwrapped.world.agents):
                 agent.color = np.array(self.colors[i])
