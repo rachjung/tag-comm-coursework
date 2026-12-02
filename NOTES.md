@@ -17,6 +17,13 @@
 - `scripts/run_experiment.py`: call `env.seed(seed)` for training and `eval_env.seed(seed + 1000)` for evaluation.
 - Repeatability check: after seeding the environment, two runs of seed 11 (20,000 steps) gave identical training curves (max abs difference 0.0). Before the fix, two seed-11 runs differed by up to 10.29.
 
+## Run script and parallel execution
+
+- `scripts/run_arm.sh <config-name> <seed> [steps]` (my own script, not inherited): runs one seed of one arm on CPU (`--cuda -1`), default 2,000,000 steps, and saves the console output to `logs/<config>_s<seed>.log`. `logs/` is git-ignored; the raw logs will be copied into the supplementary folder.
+- Several seeds are run in parallel with `xargs -P`, wrapped in `caffeinate -i` to stop the Mac sleeping.
+- Parallel test (2026-12-02): 3 runs of cfg_3ppo_221 at 20,000 steps (seeds 21-23) took 75.6 s total vs about 64 s for one run alone, so parallel runs slow each one by only about 18%. Each job uses about one CPU core. These test runs are not used in any results.
+- Arm 1 launch command: `caffeinate -i bash -c 'printf "%s\n" 10 11 12 13 14 | xargs -P 5 -I{} bash scripts/run_arm.sh cfg_3ppo_221 {}'` (5 parallel jobs, not yet tested at 5; speed to be checked).
+
 ## Run log
 | Date | Run ID | Command summary | Seed | Steps | Time | Result / notes |
 |---|---|---|---|---|---|---|
@@ -25,6 +32,7 @@
 | 2026-12-02 | 3ppo_221__a4_s12 | cfg_3ppo_221, --cuda -1 | 12 | 200,000 | 3m33s training | Eval reward about -474 per agent (1,000-step eval). About 940 steps/s. Learning visible vs 20k run. |
 | 2026-12-02 | 3ppo_221__a4_s13 | cfg_3ppo_221, --cuda -1 | 13 | 2,000 | ~1 s | Test of the evaluation change: 10 eval episodes, TS=100 each. Untrained, rewards very variable (about -64 to -1,720 per agent). |
 | 2026-12-02 | 3ppo_221_comm__a4_s11 | cfg_3ppo_221_comm, --cuda -1 | 11 | 40,000 | 1m03s training, 1m46s total | Arm-2 test (comm_size=8, ae_epochs=50). About 630 steps/s vs about 960 for arm 1. Runs OK. |
+| 2026-12-02 | 3ppo_221_comm__a4_s11 | cfg_3ppo_221_comm | 11 | 40,000 | 1m03s training | Arm-2 test. About 630 steps/s vs about 960 for arm 1. |
 
 ## Things that did not work
 - Intel conda was active at first (x86_64). Fixed by creating a new env with Miniforge.
