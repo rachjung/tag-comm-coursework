@@ -33,3 +33,5 @@
 ## Open questions
 - Eval episode length is 1,000 steps but training episodes are 100. Must match before reporting numbers.
 - Is `mpe2` equivalent to the old `pettingzoo.mpe`? Not yet checked.
+
+## Code version for arm 1 and arm 2 runs: commit 406e038
