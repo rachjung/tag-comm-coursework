@@ -115,7 +115,7 @@ def run_experiment(
     if hasmethod(agent, "reset"):
         agent.reset()  # type: ignore
 
-    eval_env = config.Env(total_agents=config.TOTAL_AGENTS, max_ts=1000)  # type: ignore
+    eval_env = config.Env(total_agents=config.TOTAL_AGENTS, max_ts=config.MAX_TS)  # type: ignore
     evaluate(
         agent=agent,
         env=eval_env,

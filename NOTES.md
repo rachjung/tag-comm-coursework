@@ -11,6 +11,8 @@
 - `ppo3.py`: added `else: self.device = torch.device("cpu")` (fixes crash when `--cuda -1`)
 - Removed `.github/workflows/docs.yml` (documentation job, not needed)
 - Installed Box2D from conda-forge (needed because the package imports every environment at start-up)
+- `scripts/run_experiment.py` (line 118): evaluation environment `max_ts=1000` changed to `max_ts=config.MAX_TS` (100), so evaluation episodes have the same length as training episodes.
+- `exp_configs/mpe_simple_spread/cfg_3ppo_221.py`: `EVAL_RUNS` changed from 1 to 10, to average over 10 evaluation episodes instead of one.
 
 ## Run log
 | Date | Run ID | Command summary | Seed | Steps | Time | Result / notes |
@@ -18,6 +20,7 @@
 | 2026-12-02 | 3ppo_221__a4_s10 | cfg_3ppo_221, --cuda -1 | 10 | 2,000 | ~1 s | Smoke test passed. No PPO update yet (buffer is 2,048). Eval reward about -90,000 per agent (untrained, 1,000-step eval). |
 | 2026-12-02 | 3ppo_221__a4_s11 | cfg_3ppo_221, --cuda -1 | 11 | 20,000 | 20 s training, 1m04s total | Eval reward about -1,383 per agent. Speed about 968 steps/s. |
 | 2026-12-02 | 3ppo_221__a4_s12 | cfg_3ppo_221, --cuda -1 | 12 | 200,000 | 3m33s training | Eval reward about -474 per agent (1,000-step eval). About 940 steps/s. Learning visible vs 20k run. |
+| 2026-12-02 | 3ppo_221__a4_s13 | cfg_3ppo_221, --cuda -1 | 13 | 2,000 | ~1 s | Test of the evaluation change: 10 eval episodes, TS=100 each. Untrained, rewards very variable (about -64 to -1,720 per agent). |
 
 ## Things that did not work
 - Intel conda was active at first (x86_64). Fixed by creating a new env with Miniforge.

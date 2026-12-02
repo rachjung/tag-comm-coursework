@@ -22,7 +22,7 @@ agent_args = Args(
 TOTAL_AGENTS = 4
 
 # Exp args
-EVAL_RUNS = 1
+EVAL_RUNS = 10
 SAVE_PATH = Path("./exps/simple_spread")
 RUN_NAME = f"3ppo_221__a{TOTAL_AGENTS}_s{agent_args.seed}"
 TRAIN = True
