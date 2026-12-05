@@ -38,3 +38,6 @@ all arms equally and state it.
 
 ## Known inherited-code issues
 Evaluation is hard-coded to 1,000 steps (training uses 100). Fix to match training.
+
+## Seeds (decided before running arms 3 and 4)
+Seeds 10-14 for all four arms. If time allows, seeds 15-19 for all four arms, so every arm has the same n. Extension is decided in advance, not on seeing results.

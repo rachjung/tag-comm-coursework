@@ -129,3 +129,12 @@ Metric: team reward per step (sum over the 4 agents), mean over the stated episo
 
 ## Band-width check (arm 1)
 - Across-seed 95% CI half-width of single-episode team reward at episodes 19,900-19,999: 0.83 (paper's band about +/-1 by eye). Similar in size, which is consistent with, but does not prove, the paper's band being built from single-episode values; mine are narrower because I average over 100-episode windows first.
+
+## Band width vs the paper
+My main figure uses the t-interval across seeds of 100-episode moving averages (half-width about 0.5 at 2M steps). The repo's plotter uses the t-interval across seeds of single-episode values, then smooths the bounds. Computed that way (`scripts/plot_paper_style.py`), my half-widths at episode 19,999 are 0.90 (arm 1) and 0.77 (arm 2) after smoothing, and 0.83 / 0.82 unsmoothed over episodes 19,900-19,999. The paper's band is about +/-1 by eye. Similar size, consistent with the paper's band being built from single-episode values; not proven, and with n=5 the width of any such band is itself uncertain.
+
+## Pre-launch checks for arms 3 and 4
+
+- Arm 3 (reward head), seed 11, 40,000 steps: standardised reward-prediction loss fell from about 1.0 to 0.18-0.20 for the bottom agents and from 1.1-1.3 to about 0.60 for the middle agents; reconstruction loss fell as in arm 2 (bottom about 1.5 -> 0.12, middle about 0.65 -> 0.009). Training-set losses, one seed; shows the head learns, not that it helps PPO.
+- Arm 4 freeze test: with ae_freeze_after=10000, the run matched arm 2 (same seed) exactly for episodes 0-100 and first differed at episode 101, so global_step counts environment steps and the freeze acts at the intended step.
+- Hyperparameters for arms 3 and 4 fixed before running: ae_reward_coef=1.0 (on standardised reward), ae_freeze_after=200000 (10% of the budget). Not tuned.
