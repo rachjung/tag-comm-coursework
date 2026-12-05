@@ -377,6 +377,14 @@ class Agent(LevelAgent):
             f"{self.name}: phi is not defined yet None. Call comm first before updating phi"
         )
 
+        freeze_after = getattr(self.args, "ae_freeze_after", 0)
+        if freeze_after > 0 and global_step >= freeze_after:
+            return  # autoencoder frozen: messages stop changing
+
+        if getattr(self.args, "ae_reward_coef", 0.0) > 0:
+            self._update_phi_reward(global_step=global_step, writer=writer)
+            return
+        
         if self.agent.buffer_idx >= self.agent.buffer_size:
             # Just take obs from l-1
             # TODO improve this by saving just the obs. As this can get messy if order is not right
@@ -410,6 +418,40 @@ class Agent(LevelAgent):
                         global_step,
                     )
 
+
+    def _update_phi_reward(self, global_step: int, writer: None | SummaryWriter):
+        """Autoencoder update with an extra reward-prediction term (reconstruction + coef * reward MSE)."""
+        if self.agent.buffer_idx < self.agent.buffer_size:
+            return
+        coef = self.args.ae_reward_coef
+        states = self.agent.states[:, : self.comm_input_size]
+        rewards = self.agent.rewards
+        valid = self.agent.valid_mask
+        # Standardise the reward target; rows that are not valid hold placeholder rewards and are masked out.
+        mean = rewards[valid].mean()
+        std = rewards[valid].std() + 1e-6
+        targets = (rewards - mean) / std
+        dataset = torch.utils.data.TensorDataset(states, targets, valid.float())  # type: ignore
+        loader = torch.utils.data.DataLoader(dataset, batch_size=256, shuffle=True)  # type: ignore
+        for epoch in range(self.args.ae_epochs):
+            total_rec, total_rew = 0.0, 0.0
+            for x, y, m in loader:
+                x, y, m = x.to(self.device), y.to(self.device), m.to(self.device)
+                z = self.phi(x)
+                rec = self.phi.criterion(self.phi.decoder(z), x)
+                pred = self.reward_head(z).squeeze(-1)
+                rew = (((pred - y) ** 2) * m).sum() / m.sum().clamp(min=1.0)
+                loss = rec + coef * rew
+                self.comm_optimizer.zero_grad()
+                loss.backward()
+                self.comm_optimizer.step()
+                total_rec += rec.item()
+                total_rew += rew.item()
+            if writer is not None:
+                writer.add_scalar(f"{self.name}/ae_rec_loss", total_rec / len(loader), global_step)
+                writer.add_scalar(f"{self.name}/ae_reward_loss", total_rew / len(loader), global_step)
+
+
     def init_phi(self, input_size):
         """
         Initializes the phi communication function.
@@ -433,6 +475,13 @@ class Agent(LevelAgent):
         self.comm_optimizer = torch.optim.Adam(  # type: ignore
             self.phi.parameters(), lr=self.args.learning_rate
         )
+        if getattr(self.args, "ae_reward_coef", 0.0) > 0:
+            # Extra head that predicts the (standardised) reward from the message
+            self.reward_head = torch.nn.Linear(self.comm_output_size, 1).to(self.device)
+            self.comm_optimizer = torch.optim.Adam(  # type: ignore
+                list(self.phi.parameters()) + list(self.reward_head.parameters()),
+                lr=self.args.learning_rate,
+            )
         return self.phi
 
     def comm(self, observation: np.ndarray | Dict[str, np.ndarray]) -> np.ndarray:

@@ -53,6 +53,8 @@ class Args(ArgsInterface):
     learn_comm: bool = False
     ae_epochs: int = 100
     comm_size: int = 16
+    ae_reward_coef: float = 0.0  # weight of the reward-prediction loss (0 = off)
+    ae_freeze_after: int = 0  # stop training the autoencoder after this many steps (0 = never)
 
     @cached_property
     def minibatch_size(self) -> int:
