@@ -32,7 +32,7 @@
 | 2026-12-02 | 3ppo_221__a4_s12 | cfg_3ppo_221, --cuda -1 | 12 | 200,000 | 3m33s training | Eval reward about -474 per agent (1,000-step eval). About 940 steps/s. Learning visible vs 20k run. |
 | 2026-12-02 | 3ppo_221__a4_s13 | cfg_3ppo_221, --cuda -1 | 13 | 2,000 | ~1 s | Test of the evaluation change: 10 eval episodes, TS=100 each. Untrained, rewards very variable (about -64 to -1,720 per agent). |
 | 2026-12-02 | 3ppo_221_comm__a4_s11 | cfg_3ppo_221_comm, --cuda -1 | 11 | 40,000 | 1m03s training, 1m46s total | Arm-2 test (comm_size=8, ae_epochs=50). About 630 steps/s vs about 960 for arm 1. Runs OK. |
-| 2026-12-02 | 3ppo_221_comm__a4_s11 | cfg_3ppo_221_comm | 11 | 40,000 | 1m03s training | Arm-2 test. About 630 steps/s vs about 960 for arm 1. |
+
 
 ## Things that did not work
 - Intel conda was active at first (x86_64). Fixed by creating a new env with Miniforge.
@@ -43,3 +43,41 @@
 - Is `mpe2` equivalent to the old `pettingzoo.mpe`? Not yet checked.
 
 ## Code version for arm 1 and arm 2 runs: commit 406e038
+
+## My own code changes (contribution, separate from inherited code)
+
+- `ppo3.py` Args: new settings `ae_reward_coef` (default 0.0) and `ae_freeze_after` (default 0).
+- `monolithic_ppo.py`: new method `_update_phi_reward` (autoencoder loss = reconstruction + coef x reward-prediction MSE on a standardised reward, invalid rows masked); reward head created in `init_phi` only if coef > 0; `update_phi` returns early once `global_step >= ae_freeze_after`.
+- Configs: `cfg_3ppo_221_commrew.py` (arm 3, coef = 1.0), `cfg_3ppo_221_commfrz.py` (arm 4, freeze after 200,000 steps). Both values were fixed in advance and not tuned.
+- Check: with both settings off, the patched code reproduced the pre-patch arm-2 run exactly (40,000 steps, seed 11, max abs difference 0.0).
+
+## Arm 1 (cfg_3ppo_221, seeds 10-14, 2,000,000 steps each)
+
+- Launched [date, time] with 5 parallel jobs (`xargs -P 5`, `caffeinate -i`), code version [commit hash].
+- Training time per run: 48:13, 48:16, 48:06, 48:00, 47:48 (min:sec), about 690-697 steps/s each.
+- Total: about 48 minutes of wall-clock time and about 4 hours of CPU time (5 jobs x 48 min), on MacBook Pro M4, 24 GB, CPU only.
+- Results: not yet analysed.
+
+## Arm 1 results (cfg_3ppo_221, seeds 10-14, 2,000,000 steps)
+
+Metric: per-step team reward summed over the 4 agents (`sum_over_agents`), mean over the stated episode window, then mean and 95% CI (t-distribution, n=5) over seeds. Script: `scripts/summarise_arms.py`.
+
+| Window | Mean +/- 95% CI | Per-seed values | Paper 3PPO (digitised, approx.) |
+|---|---|---|---|
+| Episodes 0-9 | -6.33 +/- 0.50 | -5.73, -6.14, -6.68, -6.69, -6.39 | about -6.1 to -6.5 |
+| Episodes 1900-1999 (~200k steps) | -4.04 +/- 0.17 | -3.95, -4.10, -4.01, -3.89, -4.24 | -3.9 |
+| Episodes 9900-9999 (~1M steps) | -2.66 +/- 0.50 | -2.69, -2.39, -2.22, -2.69, -3.28 | -2.8 |
+| Episodes 19900-19999 (2M steps) | -2.20 +/- 0.54 | -2.21, -2.19, -1.49, -2.56, -2.54 | -2.2 |
+
+Reading: arm 1 agrees with the paper's 3PPO curve at all four checkpoints, within my 95% CI. The paper's heuristic line (about -2.3) is near my final value.
+
+## How the paper's curve was obtained
+
+The paper (Fig. 3a, page 7) gives no table. `scripts/digitise_fig3a.py` renders the page at 500 dpi, picks out the pink 3PPO line by colour, and converts pixels to episode/reward using the gridlines. Estimated reading uncertainty about +/-0.2 (line thickness, overlap with other curves). Whether the authors smoothed their curve is unknown. The paper does not state the unit of its y-axis; I assume the per-step reward summed over the 4 agents, because it agrees with my results at the start, at 200k steps and at 2M steps. This is an assumption, not confirmed.
+
+## Caveats so far
+
+- Training-episode rewards (with exploration), not evaluation rewards.
+- The paper's shaded band (about +/-1) is wider than my 95% CI (about +/-0.5); unknown how they computed it.
+- mpe2 (version [run pip show mpe2]) vs the original pettingzoo.mpe not yet compared.
+- Repo at commit 9807bb3 may not be exactly the code that produced the paper's figure.
