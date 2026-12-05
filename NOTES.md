@@ -1,4 +1,5 @@
 # Lab notes
+- mpe2 version: 1.1.1 (pip show mpe2). Reward per agent = 0.5 x shared distance term + 0.5 x own collision penalty (local_ratio = 0.5); the curriculum option exists but was off (collision penalties were active in my runs: agent rewards differ in steps of 0.5). Not yet compared against the original pettingzoo.mpe.
 
 ## Setup (2026-12-02)
 - Hardware: MacBook Pro, Apple M4, 24 GB, macOS [your version]
@@ -16,6 +17,7 @@
 - `env.py`: added `Env.seed()` and pass the stored seed to the environment's `reset()` (the original never seeded the environment, so runs with the same seed were not repeatable: max difference 10.29 in summed per-episode reward between two seed-11 runs).
 - `scripts/run_experiment.py`: call `env.seed(seed)` for training and `eval_env.seed(seed + 1000)` for evaluation.
 - Repeatability check: after seeding the environment, two runs of seed 11 (20,000 steps) gave identical training curves (max abs difference 0.0). Before the fix, two seed-11 runs differed by up to 10.29.
+
 
 ## Run script and parallel execution
 
@@ -42,7 +44,7 @@
 - Eval episode length is 1,000 steps but training episodes are 100. Must match before reporting numbers.
 - Is `mpe2` equivalent to the old `pettingzoo.mpe`? Not yet checked.
 
-## Code version for arm 1 and arm 2 runs: commit 406e038
+## Code version for arm 1 runs: commit 406e038
 
 ## My own code changes (contribution, separate from inherited code)
 
@@ -53,7 +55,7 @@
 
 ## Arm 1 (cfg_3ppo_221, seeds 10-14, 2,000,000 steps each)
 
-- Launched [date, time] with 5 parallel jobs (`xargs -P 5`, `caffeinate -i`), code version [commit hash].
+- Launched 2026-12-02 with 5 parallel jobs (`xargs -P 5`, `caffeinate -i`), code version 406e038.
 - Training time per run: 48:13, 48:16, 48:06, 48:00, 47:48 (min:sec), about 690-697 steps/s each.
 - Total: about 48 minutes of wall-clock time and about 4 hours of CPU time (5 jobs x 48 min), on MacBook Pro M4, 24 GB, CPU only.
 - Results: not yet analysed.
@@ -73,7 +75,9 @@ Reading: arm 1 agrees with the paper's 3PPO curve at all four checkpoints, withi
 
 ## How the paper's curve was obtained
 
-The paper (Fig. 3a, page 7) gives no table. `scripts/digitise_fig3a.py` renders the page at 500 dpi, picks out the pink 3PPO line by colour, and converts pixels to episode/reward using the gridlines. Estimated reading uncertainty about +/-0.2 (line thickness, overlap with other curves). Whether the authors smoothed their curve is unknown. The paper does not state the unit of its y-axis; I assume the per-step reward summed over the 4 agents, because it agrees with my results at the start, at 200k steps and at 2M steps. This is an assumption, not confirmed.
+The paper (Fig. 3a, page 7) gives no table. `scripts/digitise_fig3a.py` renders the page at 500 dpi, picks out the pink 3PPO line by colour, and converts pixels to episode/reward using the gridlines. Estimated reading uncertainty about +/-0.2 (line thickness, overlap with other curves). Whether the authors smoothed their curve is unknown. 
+
+Unit: the repository's own plotting code (`src/tame/plotting/reward_plotter.py`, commit 9807bb3) builds the "Mean Reward by Episode" curve by summing the per-step mean reward over the agent columns for each seed, then taking the mean and a t-based 95% CI over seeds (std/sqrt(n)), then smoothing with a Savitzky-Golay filter (window 101, order 3 by default). My `sum_over_agents` is the same quantity. The exact call that produced the paper's figure is not in the repo, so smoothing settings and trace type are assumed to be the defaults. Consistent with: random-policy start (about -6.4) and the digitised curve.
 
 ## Caveats so far
 
@@ -81,3 +85,47 @@ The paper (Fig. 3a, page 7) gives no table. `scripts/digitise_fig3a.py` renders 
 - The paper's shaded band (about +/-1) is wider than my 95% CI (about +/-0.5); unknown how they computed it.
 - mpe2 (version [run pip show mpe2]) vs the original pettingzoo.mpe not yet compared.
 - Repo at commit 9807bb3 may not be exactly the code that produced the paper's figure.
+
+## Arm 2 (cfg_3ppo_221_comm, comm_size=8, ae_epochs=50, seeds 10-14, 2,000,000 steps)
+- Launched 2026-12-05 with 5 parallel jobs (`xargs -P 5`, `caffeinate -i`), code version 04e26ba.
+- Time per run: 6409, 6423, 6470, 6471, 6481 s (about 107-108 min each, 5 in parallel); about 9 CPU-hours in total.
+## Reproduction results: arms 1 and 2 (seeds 10-14, 2,000,000 steps each)
+
+Metric: team reward per step (sum over the 4 agents), mean over the stated episode window, then mean and 95% CI (t-distribution, n=5) across seeds. Regenerate with `python scripts/summarise_arms.py 3ppo_221 3ppo_221_comm` (reads `results/raw/`). Paper values are approximate, read off Fig. 3(a) with `scripts/digitise_fig3a.py` (reading uncertainty about +/-0.2; the grey 3PPO-comm line is partly hidden before episode ~5000).
+
+### Arm 1: 3PPO, identity messages (cfg_3ppo_221)
+
+| Window | Mean +/- 95% CI | Per-seed values (10, 11, 12, 13, 14) | Paper (approx.) |
+|---|---|---|---|
+| Episodes 0-9 | -6.33 +/- 0.50 | -5.73, -6.14, -6.68, -6.69, -6.39 | -6.42 |
+| Episodes 1900-1999 (~200k steps) | -4.04 +/- 0.17 | -3.95, -4.10, -4.01, -3.89, -4.24 | -3.92 |
+| Episodes 9900-9999 (~1M steps) | -2.66 +/- 0.50 | -2.69, -2.39, -2.22, -2.69, -3.28 | -2.83 |
+| Episodes 19900-19999 (2M steps) | -2.20 +/- 0.54 | -2.21, -2.19, -1.49, -2.56, -2.54 | -2.25 |
+
+### Arm 2: 3PPO-comm, reconstruction autoencoder, comm_size=8, ae_epochs=50 (cfg_3ppo_221_comm)
+
+| Window | Mean +/- 95% CI | Per-seed values (10, 11, 12, 13, 14) | Paper (approx.) |
+|---|---|---|---|
+| Episodes 0-9 | -6.66 +/- 0.52 | -6.00, -6.76, -6.54, -6.91, -7.08 | -6.25 |
+| Episodes 1900-1999 (~200k steps) | -4.05 +/- 0.19 | -3.90, -4.31, -3.97, -4.01, -4.03 | -4.10 |
+| Episodes 9900-9999 (~1M steps) | -3.24 +/- 0.24 | -3.54, -3.18, -3.14, -3.04, -3.29 | -3.07 |
+| Episodes 19900-19999 (2M steps) | -2.78 +/- 0.44 | -3.22, -2.87, -2.33, -2.96, -2.52 | -2.68 |
+
+### Reading (what the evidence does and does not show)
+
+- All eight paper values fall inside my 95% intervals. Both arms start near the random-policy level (about -6.4) and rise as in the paper.
+- Arm 2 lies below arm 1 from about episode 5,000, as in the paper. At 2M steps the intervals overlap (-2.20 +/- 0.54 vs -2.78 +/- 0.44), so with 5 seeds the gap of about 0.6 is not clearly established. No significance test run yet.
+- Training-episode rewards (with exploration noise), not evaluation rewards.
+- Not yet checked: mpe2 (1.1.1) vs the original pettingzoo.mpe; whether commit 9807bb3 is exactly the code that produced the paper's figure.
+
+### Compute (arm 2)
+
+- Time per run: 6409, 6423, 6470, 6471, 6481 s (about 107-108 min each, 5 in parallel on MacBook Pro M4, CPU only); about 9 CPU-hours in total.
+
+### Figures
+
+- `figures/learning_curves.png`: my intervals (window-averaged), paper curves dotted.
+- `figures/learning_curves_paper_style.png`: intervals computed the repo-plotter way (single-episode values, then Savitzky-Golay smoothing).
+
+## Band-width check (arm 1)
+- Across-seed 95% CI half-width of single-episode team reward at episodes 19,900-19,999: 0.83 (paper's band about +/-1 by eye). Similar in size, which is consistent with, but does not prove, the paper's band being built from single-episode values; mine are narrower because I average over 100-episode windows first.
