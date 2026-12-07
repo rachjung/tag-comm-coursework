@@ -15,7 +15,7 @@ import pandas as pd
 from scipy import stats
 from scipy.signal import savgol_filter
 
-SEEDS = [10, 11, 12, 13, 14]
+SEEDS = list(range(10, 20))
 PAPER = {"3ppo_221": "results/paper_fig3a_3ppo.csv", "3ppo_221_comm": "results/paper_fig3a_3ppo-comm.csv"}
 
 fig, ax = plt.subplots(figsize=(7, 3.6))

@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-SEEDS = [10, 11, 12, 13, 14]
+SEEDS = list(range(10, 20))
 COL = "sum_over_agents"
 # episode windows (100 steps per episode): start, end (inclusive)
 WINDOWS = {"ep 0-9": (0, 9), "ep 1900-1999 (~200k steps)": (1900, 1999),

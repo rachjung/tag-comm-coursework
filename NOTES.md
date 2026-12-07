@@ -138,3 +138,15 @@ My main figure uses the t-interval across seeds of 100-episode moving averages (
 - Arm 3 (reward head), seed 11, 40,000 steps: standardised reward-prediction loss fell from about 1.0 to 0.18-0.20 for the bottom agents and from 1.1-1.3 to about 0.60 for the middle agents; reconstruction loss fell as in arm 2 (bottom about 1.5 -> 0.12, middle about 0.65 -> 0.009). Training-set losses, one seed; shows the head learns, not that it helps PPO.
 - Arm 4 freeze test: with ae_freeze_after=10000, the run matched arm 2 (same seed) exactly for episodes 0-100 and first differed at episode 101, so global_step counts environment steps and the freeze acts at the intended step.
 - Hyperparameters for arms 3 and 4 fixed before running: ae_reward_coef=1.0 (on standardised reward), ae_freeze_after=200000 (10% of the budget). Not tuned.
+
+## Second Batch of Seeds Launch: 6c04037
+
+## Arms 3 and 4 (seeds 10-14, 2,000,000 steps)
+
+- Arm 3 (cfg_3ppo_221_commrew, ae_reward_coef=1.0): 5949, 5980, 5980, 6007, 6010 s (about 99-100 min each); about 8.3 CPU-hours in total.
+- Arm 4 (cfg_3ppo_221_commfrz, ae_freeze_after=200000): 4861, 4867, 4906, 4909, 4929 s (about 81-82 min each); about 6.8 CPU-hours in total.
+
+## Second batch: seeds 15-19, all four arms
+
+- Launched [date, time], code version [hash]; 5 jobs in parallel per arm, arms run in sequence (arm 1, 2, 3, 4).
+- Extension decided in advance (see PLAN.md), not in response to results.
