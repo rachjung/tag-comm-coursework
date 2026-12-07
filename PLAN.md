@@ -41,3 +41,15 @@ Evaluation is hard-coded to 1,000 steps (training uses 100). Fix to match traini
 
 ## Seeds (decided before running arms 3 and 4)
 Seeds 10-14 for all four arms. If time allows, seeds 15-19 for all four arms, so every arm has the same n. Extension is decided in advance, not on seeing results.
+
+## Seeds (decided before running the second batch)
+
+Seeds 10-14 for all four arms were run first. Seeds 15-19 are run for all four arms as an extension decided in advance, not in response to results, so that every arm has n=10. Reason: with 5 seeds the 95% interval at 2M steps is about +/-0.5, so gaps below about 0.7 between arms could not be separated from noise.
+
+## Analysis plan (written before looking at arm 3 and 4 results)
+
+- Primary metric: per-seed mean of team reward per step (sum over 4 agents) over the last 100 training episodes (19,900-19,999).
+- Primary comparisons (two): arm 3 vs arm 2, and arm 4 vs arm 2. For each: difference of means with a 95% CI (Welch), computed on the per-seed values.
+- Secondary: area under the learning curve (mean over all 20,000 episodes), steps to reach a fixed reward, final-evaluation reward (10 evaluation episodes per run).
+- Arm 1 vs arm 2 is the reproduction of the paper's claim, reported separately.
+- Negative or null results will be reported, and the n=5 first batch as well as n=10.
