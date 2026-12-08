@@ -168,3 +168,15 @@ Welch, difference of means [95% CI], p:
 - Arm 2 - arm 1 (reproduction): final -0.446 [-0.822, -0.070] p=0.023; AUC -0.299 [-0.525, -0.073] p=0.013.
 
 Reading: the paper's finding (3PPO-comm worse than 3PPO) is reproduced. Neither arm 3 nor arm 4 is distinguishable from arm 2 under the pre-registered criterion. Point estimates are positive and arms order consistently (1 > 3, 4 > 2) on all metrics, but that is exploratory. Rough detectable gap at n=10 (80% power) about 0.5-0.6; effects of about 0.25 are below it. Threshold -3.0 was chosen from the first batch of arm 1/2 data before arms 3/4 were run.
+
+## Final evaluation (greedy actions, 10 episodes per run, n=10 seeds; script: scripts/collect_eval.py)
+
+| Arm | Mean +/- 95% CI | Per-seed (10-19) |
+|---|---|---|
+| 1: 3PPO identity | -2.132 +/- 0.369 | -2.28, -2.11, -1.24, -2.37, -2.49, -2.10, -2.14, -2.74, -2.60, -1.24 |
+| 2: 3PPO-comm | -2.579 +/- 0.263 | -2.85, -2.99, -2.19, -2.87, -2.13, -2.10, -3.01, -2.42, -2.39, -2.83 |
+| 3: + reward prediction | -2.302 +/- 0.344 | -2.55, -2.08, -2.02, -1.67, -2.96, -1.82, -2.97, -2.80, -1.95, -2.20 |
+| 4: frozen autoencoder | -2.347 +/- 0.427 | -1.96, -3.16, -1.89, -2.99, -2.09, -1.82, -3.02, -1.43, -2.71, -2.41 |
+
+Welch, difference of means [95% CI], p: arm 3 - arm 2 +0.277 [-0.127, +0.681] p=0.166; arm 4 - arm 2 +0.232 [-0.241, +0.705] p=0.312; arm 2 - arm 1 -0.447 [-0.871, -0.024] p=0.040.
+Reading: same conclusions as the training-based comparison; the arm 2 vs arm 1 gap only just excludes zero here (10 evaluation episodes per run are noisier). Evaluation uses greedy actions (act()), training samples (act_train()), so absolute values are not comparable between the two.
