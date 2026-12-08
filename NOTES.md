@@ -2,7 +2,7 @@
 - mpe2 version: 1.1.1 (pip show mpe2). Reward per agent = 0.5 x shared distance term + 0.5 x own collision penalty (local_ratio = 0.5); the curriculum option exists but was off (collision penalties were active in my runs: agent rewards differ in steps of 0.5). Not yet compared against the original pettingzoo.mpe.
 
 ## Setup (2026-12-02)
-- Hardware: MacBook Pro, Apple M4, 24 GB, macOS [your version]
+- Hardware: MacBook Pro, Apple M4, 24 GB, macOS version 27.2.1
 - Environment: conda env `tag-arm` (Miniforge, arm64), Python 3.10, torch 2.14.1, CPU only
 - Source repo: https://github.com/GPaolo/TAG_Framework, commit 9807bb3 (Initial commit, 11 June 2025)
 - My repo: https://github.com/rachjung/tag-comm-coursework, first commit on top: d0acb8e
@@ -150,3 +150,21 @@ My main figure uses the t-interval across seeds of 100-episode moving averages (
 
 - Launched [date, time], code version [hash]; 5 jobs in parallel per arm, arms run in sequence (arm 1, 2, 3, 4).
 - Extension decided in advance (see PLAN.md), not in response to results.
+
+## Contribution results (n=10 seeds per arm, seeds 10-19; script: scripts/compare_arms.py)
+
+Final = per-seed mean team reward per step over episodes 19,900-19,999; mean +/- 95% CI over seeds.
+
+| Arm | Final | AUC | Median steps to -3.0 (runs never reaching it) |
+|---|---|---|---|
+| 1: 3PPO identity | -2.251 +/- 0.326 | -3.023 +/- 0.214 | 742,400 (0/10) |
+| 2: 3PPO-comm | -2.697 +/- 0.235 | -3.322 +/- 0.102 | 1,070,800 (1/10) |
+| 3: + reward prediction | -2.465 +/- 0.369 | -3.145 +/- 0.209 | 804,400 (0/10) |
+| 4: frozen autoencoder | -2.436 +/- 0.346 | -3.174 +/- 0.160 | 968,850 (0/10) |
+
+Welch, difference of means [95% CI], p:
+- Arm 3 - arm 2: final +0.232 [-0.179, +0.644] p=0.248; AUC +0.177 [-0.045, +0.400] p=0.108.
+- Arm 4 - arm 2: final +0.261 [-0.131, +0.653] p=0.176; AUC +0.149 [-0.030, +0.327] p=0.096.
+- Arm 2 - arm 1 (reproduction): final -0.446 [-0.822, -0.070] p=0.023; AUC -0.299 [-0.525, -0.073] p=0.013.
+
+Reading: the paper's finding (3PPO-comm worse than 3PPO) is reproduced. Neither arm 3 nor arm 4 is distinguishable from arm 2 under the pre-registered criterion. Point estimates are positive and arms order consistently (1 > 3, 4 > 2) on all metrics, but that is exploratory. Rough detectable gap at n=10 (80% power) about 0.5-0.6; effects of about 0.25 are below it. Threshold -3.0 was chosen from the first batch of arm 1/2 data before arms 3/4 were run.
