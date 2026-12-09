@@ -74,6 +74,10 @@ Metric: team reward per step (sum over the 4 agents) in training episodes (100 s
 
 ### 6.1 Method notes
 - Paper curves: The paper (Fig. 3a, page 7) gives no table. `scripts/digitise_fig3a.py` renders the page at 500 dpi, picks out the 3PPO (pink) or 3PPO-comm (grey) line by legend colour, and converts pixels to episode/reward using the gridlines. Reading uncertainty about +/-0.2 (line thickness, overlap with other curves; the grey line is partly hidden before episode ~5,000).
+- - Random-policy baseline:`scripts/random_baseline.py`, 200 episodes x seeds 10-14, uniform random actions, same unit
+  - mpe2 1.1.1: -6.376 (SD over seeds 0.084)
+  - original pettingzoo.mpe (pettingzoo 1.24.3, separate env `pz-old`): -6.376 (SD over seeds 0.084)
+  - Reading: Identical. Arm 1 starts at -6.33 +/- 0.50 (episodes 0-9). Tests only random-play average reward, not every environment detail; 1.24.3 is the last PettingZoo version I found that still ships MPE, not necessarily the authors' version.
 
 ### 6.2 Baseline Reproduction Results (n=5, seeds 10-14)
 #### Arm 1: 3PPO, identity messages (cfg_3ppo_221)
