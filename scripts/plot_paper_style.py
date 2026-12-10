@@ -15,7 +15,8 @@ import pandas as pd
 from scipy import stats
 from scipy.signal import savgol_filter
 
-SEEDS = list(range(10, 20))
+import os
+SEEDS = list(range(10, 10 + int(os.environ.get("N_SEEDS", 10))))  # N_SEEDS=5 -> seeds 10-14
 PAPER = {"3ppo_221": "results/paper_fig3a_3ppo.csv", "3ppo_221_comm": "results/paper_fig3a_3ppo-comm.csv"}
 
 fig, ax = plt.subplots(figsize=(7, 3.6))
@@ -40,5 +41,5 @@ ax.set_xlabel("Training episode (100 environment steps each)")
 ax.set_ylabel("Team reward per step (sum over 4 agents)")
 ax.grid(alpha=0.3); ax.legend(fontsize=7)
 Path("figures").mkdir(exist_ok=True)
-fig.tight_layout(); fig.savefig("figures/learning_curves_paper_style.png", dpi=150)
-print("Saved figures/learning_curves_paper_style.png")
+fig.tight_layout(); fig.savefig(f"figures/learning_curves_paper_style_n{len(SEEDS)}.png", dpi=150)
+print(f"Saved figures/learning_curves_paper_style_n{len(SEEDS)}.png")

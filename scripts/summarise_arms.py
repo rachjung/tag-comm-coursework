@@ -17,7 +17,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-SEEDS = list(range(10, 20))
+import os
+SEEDS = list(range(10, 10 + int(os.environ.get("N_SEEDS", 10))))  # N_SEEDS=5 -> seeds 10-14
 COL = "sum_over_agents"
 # episode windows (100 steps per episode): start, end (inclusive)
 WINDOWS = {"ep 0-9": (0, 9), "ep 1900-1999 (~200k steps)": (1900, 1999),
@@ -71,8 +72,8 @@ def main(prefixes):
     ax.set_ylabel("Team reward per step (sum over 4 agents)")
     ax.grid(alpha=0.3); ax.legend(fontsize=7)
     Path("figures").mkdir(exist_ok=True)
-    fig.tight_layout(); fig.savefig("figures/learning_curves.pdf"); fig.savefig("figures/learning_curves.png", dpi=150)
-    print("\nSaved figures/learning_curves.pdf and .png")
+    fig.tight_layout(); fig.savefig(f"figures/learning_curves_n{len(SEEDS)}.pdf"); fig.savefig(f"figures/learning_curves_n{len(SEEDS)}.png", dpi=150)
+    print(f"\nSaved figures/learning_curves_n{len(SEEDS)}.pdf and .png")
 
 
 if __name__ == "__main__":

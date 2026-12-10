@@ -41,7 +41,7 @@
     - `_update_phi_reward`: New training method for reward-based communication to try to predict rewards. New loss function: Total loss = reconstruction MSE + coeff x reward-prediction MSE; reward standardised per buffer; rows without an action (placeholder reward -1000, `valid_mask` False) masked out of the reward term. The head’s output is never used for messages, actions or PPO: it only shapes the encoder through gradients.
 - Configs: `cfg_3ppo_221_comm.py` (arm 2: `learn_comm=True, comm_size=8, ae_epochs=50`), `cfg_3ppo_221_commrew.py` (arm 3: + `ae_reward_coef=1.0`), `cfg_3ppo_221_commfrz.py` (arm 4: + `ae_freeze_after=200000`). All other settings are identical across arms.
 - Not changed: PPO code, hierarchy/LevelEnv, rewards, PPO hyperparameters. Messages in arm 1 are the identity function (concatenated observations).
-- Scripts for Analysis: `aggregate_run.py`, `run_arm.sh`, `summarise_arms.py`, `plot_paper_style.py`, `digitise_fig3a.py`, `compare_arms.py`, `collect_eval.py`, `plot_all_arms.py`, `check_ae_logs.py`, [random_baseline.py once created].
+- Scripts for Analysis: `aggregate_run.py`, `run_arm.sh`, `summarise_arms.py`, `plot_paper_style.py`, `digitise_fig3a.py`, `compare_arms.py`, `collect_eval.py`, `plot_all_arms.py`, `check_ae_logs.py`, `random_baseline.py`, `plot_final_both`, `mechanism_analysis.py`.
 - Paper-config differences to report: repo defaults are `comm_size=16, ae_epochs=100`; Manually set `comm_size=8` and `ae_epochs=50` for arms 2-4 to match the parameters of the paper (discrepency between paper and repo defaults).
 
 ## 3. Running Experiments
@@ -74,10 +74,15 @@ Metric: team reward per step (sum over the 4 agents) in training episodes (100 s
 
 ### 6.1 Method notes
 - Paper curves: The paper (Fig. 3a, page 7) gives no table. `scripts/digitise_fig3a.py` renders the page at 500 dpi, picks out the 3PPO (pink) or 3PPO-comm (grey) line by legend colour, and converts pixels to episode/reward using the gridlines. Reading uncertainty about +/-0.2 (line thickness, overlap with other curves; the grey line is partly hidden before episode ~5,000).
-- - Random-policy baseline:`scripts/random_baseline.py`, 200 episodes x seeds 10-14, uniform random actions, same unit
+- Random-policy baseline:`scripts/random_baseline.py`, 200 episodes x seeds 10-14, uniform random actions, same unit
   - mpe2 1.1.1: -6.376 (SD over seeds 0.084)
   - original pettingzoo.mpe (pettingzoo 1.24.3, separate env `pz-old`): -6.376 (SD over seeds 0.084)
   - Reading: Identical. Arm 1 starts at -6.33 +/- 0.50 (episodes 0-9). Tests only random-play average reward, not every environment detail; 1.24.3 is the last PettingZoo version I found that still ships MPE, not necessarily the authors' version.
+  
+  | Library | Version | Seed 10 | 11 | 12 | 13 | 14 | Mean over seeds (SD) |
+  |---|---|---|---|---|---|---|---|
+  | mpe2 | 1.1.1 | -6.343 | -6.313 | -6.447 | -6.293 | -6.483 | -6.376 (0.084) |
+  | original `pettingzoo.mpe` (separate env `pz-old`) | pettingzoo 1.24.3 | -6.343 | -6.313 | -6.447 | -6.293 | -6.483 | -6.376 (0.084) |
 
 ### 6.2 Baseline Reproduction Results (n=5, seeds 10-14)
 #### Arm 1: 3PPO, identity messages (cfg_3ppo_221)
@@ -105,14 +110,17 @@ Reading (n=5): all eight paper values fall inside my 95% intervals. Arm 2 lies b
 Only just excludes 0; 10 evaluation episodes per run are noisier. The paper’s finding (3PPO-comm worse than 3PPO) is reproduced with moderate evidence.
 
 ### 6.3 Figures
-- `figures/learning_curves.png`: my intervals (window-averaged), paper curves dotted.
-- `figures/learning_curves_paper_style.png`: intervals computed the repo-plotter way.
-- `figures/learning_curves_all_arms.png`: all four arms, full training and zoom.
-- `figures/final_reward_by_arm.png`: per-seed final reward with mean +/- 95% CI.
+- `figures/learning_curves_n5.png`: my intervals (window-averaged), paper curves dotted, n = 5 seeds, as in the paper.
+- `figures/learning_curves_n10.png`: my intervals (window-averaged), paper curves dotted, n = 10 seeds.
+- `figures/learning_curves_paper_style_n5.png`: intervals computed the repo-plotter way, n = 5 seeds, as in the paper.
+- `figures/learning_curves_paper_style_n10.png`: intervals computed the repo-plotter way, n = 10 seeds.
+- `figures/learning_curves_all_arms.png`: all four arms, full training and zoom, n = 10 seeds.
+- `figures/final_reward_by_arm.png`: per-seed final reward with mean +/- 95% CI, n = 10 seeds.
+- `figures/final_reward_training_vs_evaluation.png`: compares per-seed final reward between training (last 100 episodes) and evaluation (10 episodes, greedy) runs.
 
 ## 7. Contribution (Arms 3 and 4)
 
-### 7.1 Contribution Results (n=10 per arm; seeds 10-19; scripts/compare_arms.py).
+### 7.1 Contribution Results (n=10 per arm; seeds 10-19; scripts/compare_arms.py)
 
 Final = per-seed mean team reward per step over episodes 19,900-19,999; mean +/- 95% CI over seeds.
 
@@ -153,9 +161,52 @@ Neither arm 3 nor arm 4 is distinguishable from arm 2, on training or evaluation
 
 Evaluation uses greedy actions (`act()` takes the argmax; checked in `base_ppo.py`), training samples actions (`act_train()`), so absolute values are not comparable between the two. The -3.0 threshold was chosen from the first-batch values of arms 1 and 2.
 
-### 8. Open Items
-- Run `scripts/random_baseline.py` with mpe2 and with the original PettingZoo (separate env, `pettingzoo==1.24.3`), and record both outputs here.
-- Mechanism analysis: final `ae_reward_loss` and `ae_rec_loss` for all arm 3 runs; autoencoder fit at 200,000 steps in arm 4.
+## 8. Mechanism Analysis (`scripts/mechanism_analysis.py`, figure `figures/mechanism_autoencoder_losses.png`)
+### 8.1 Overview
+Arms 2, 3 and 4 all pass messages up the hierarchy through a small network called the autoencoder, which squeezes an agent's input into 8 numbers (the message). During training the autoencoder is itself trained, and its losses were logged. This analysis reads those logs. It checks whether the mechanism worked as intended. It does not show whether the messages help PPO.
+
+Two kinds of loss:
+- **Reconstruction loss** (arms 2, 3, 4): how badly the autoencoder rebuilds its input from the 8-number message. Lower = better rebuild.
+- **Reward-prediction loss** (arm 3 only): how badly a small extra layer predicts the agent's reward from the message. The reward is standardised, so 1.0 means "no better than guessing the average"; lower is better. Roughly, 1 minus the loss is the fraction of the reward variation the message accounts for.
+
+All losses are measured on the data the autoencoder was trained on (the PPO buffer); none is held-out. Each value is the last epoch of an update (one update per full buffer), averaged over the agents in a level. "Bottom" = the 4 real agents; "middle" = the 2 middle agents. The top agent has no autoencoder.
+
+### 8.2 Results at a glance
+
+| Question | Number | What it means |
+|---|---|---|
+| Did the reward head learn in arm 3? | Reward loss at the end: bottom 0.136 +/- 0.021, middle 0.323 +/- 0.053. All 10 seeds below 0.9 at both levels. | Yes, in every seed. Bottom messages account for roughly 86% of the reward variation in the buffer, middle roughly 68% (approximate; training data). So the null result for arm 3 is not because the head failed to learn. |
+| Did the reward term hurt reconstruction? (bottom level, like-for-like) | End: arm 2 0.0248 +/- 0.0022 vs arm 3 0.0520 +/- 0.0050 | Yes, about twice as high. The 8 numbers now have to serve two goals. Whether this matters for PPO is unknown. |
+| Same comparison, middle level | arm 2 0.0001 vs arm 3 0.0273 +/- 0.0072 | Not comparable. The middle autoencoder's input is the bottom messages, which differ between arms. |
+| Did arm 4 freeze at the right time? | Last logged update at step 198,721 | Yes. Before that, arm 4 equals arm 2: at that point both have bottom 0.0493 and middle 0.0006. |
+| How well fitted was arm 4's autoencoder when frozen? | Arm 2 kept improving after 200k: bottom 0.0493 -> 0.0248, middle 0.0006 -> 0.0001 | The frozen autoencoder was still rough (bottom about twice arm 2's final loss) and was fitted to early-training data. So arm 4 is a weak test of the "message drift" explanation. |
+
+For arm 4, the "end of training" numbers (bottom 0.0511, middle 0.0006) are just the last updates before the freeze, not measurements of the frozen network later; ignore them.
+
+### 8.3 Exploratory result (not pre-registered; n=10)
+
+Across the 10 arm 3 seeds, a lower reward-head loss goes with a better (less negative) final training reward: Spearman rho = -0.78 for bottom (p = 0.01) and -0.89 for middle (p < 0.01). The negative sign means seeds with larger loss had lower reward. This is a correlation, not a cause: both numbers come from the end of the same run, and a better policy probably also makes rewards easier to predict. With 10 seeds, two tests and no pre-registration, treat it as weak, exploratory evidence. Do not claim the head causes better performance.
+
+### 8.4 What this does and does not support
+
+Supports:
+- The reward-prediction mechanism ran as designed in all 10 arm 3 runs.
+- It costs reconstruction quality at the bottom level.
+- Arm 4 = arm 2 until 200k steps, and the autoencoder was still improving then.
+
+Does not support (or not tested):
+- That the extra information helps (or doesn't help) PPO: that is section 7, where arm 3 minus arm 2 is not distinguishable from zero.
+- What the messages contain (for example how much they vary), or the fit on held-out data.
+- Why the middle reconstruction loss in arm 2 is so small (0.0001): possibly the bottom messages carry little variation, but this was not investigated.
+
+Possible explanations for the null result of arm 3 (hypotheses, not findings): the upper agents already receive the reward as a training signal, so the content is partly redundant; coordination may depend on spatial information that a reward-prediction objective does not prioritise; or the effect is real but smaller than the roughly 0.5-0.6 this study can detect.
+
+### 8.5 Files and logged names
+- Logged tags: arms 2 and 4 write `<agent>/ae_loss`; arm 3 writes `<agent>/ae_rec_loss` and `<agent>/ae_reward_loss`.
+- Cache: `results/raw/ae_losses.csv.gz`; regenerate with `python scripts/mechanism_analysis.py --recollect` (needs `exps/`).
+
+
+### 10. Open Items
 - Verify the mpe2 reward formula in my installed copy (section 1).
 - `requirements.txt`: remove local-path lines; add install notes (editable install `pip install -e . --no-deps`, Box2D via conda).
 - README (task, source and commit, inherited vs own code, install, commands, runtime and hardware, regenerate every figure, limitations, AI-use statement).
